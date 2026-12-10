@@ -15,32 +15,58 @@ function decodeHtml(value) {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 }
 function stripTags(value) {
-  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+}
+function parseResults(html) {
+  const results = [];
+  const anchors = /<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+  let match;
+  while ((match = anchors.exec(html)) !== null && results.length < 10) {
+    const attrs = match[1];
+    if (!/result__a|result-link/i.test(attrs)) continue;
+    const href = attrs.match(/href=["']([^"']+)["']/i);
+    if (!href) continue;
+    let url = decodeHtml(href[1]);
+    const redirect = url.match(/[?&]uddg=([^&]+)/);
+    if (redirect) { try { url = decodeURIComponent(redirect[1]); } catch {} }
+    if (!/^https?:\\/\\//i.test(url)) continue;
+    const rest = html.slice(anchors.lastIndex, anchors.lastIndex + 1800);
+    const snippetMatch = rest.match(/class=["'][^"']*(?:result__snippet|result-snippet)[^"']*["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i);
+    results.push({ title: stripTags(match[2]), url, snippet: snippetMatch ? stripTags(snippetMatch[1]) : "" });
+  }
+  return results;
 }
 async function search(query, type) {
   const params = new URLSearchParams({ q: query });
   if (type === "Bilder") { params.set("ia", "images"); params.set("iax", "images"); }
   if (type === "Videos") { params.set("ia", "videos"); params.set("iax", "videos"); }
   if (type === "News") { params.set("iar", "news"); params.set("ia", "news"); }
-  const response = await fetch("https://html.duckduckgo.com/html/?" + params, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; JOGLE/1.0; search)" },
-    signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error("Suchanbieter antwortet mit HTTP " + response.status);
-  const html = await response.text();
-  const results = [];
-  const pattern = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let match;
-  while ((match = pattern.exec(html)) !== null && results.length < 10) {
-    let url = decodeHtml(match[1]);
-    const redirect = url.match(/[?&]uddg=([^&]+)/);
-    if (redirect) { try { url = decodeURIComponent(redirect[1]); } catch {} }
-    if (!/^https?:\/\//i.test(url)) continue;
-    const rest = html.slice(pattern.lastIndex, pattern.lastIndex + 1200);
-    const snippetMatch = rest.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/[^>]+>/i);
-    results.push({ title: stripTags(match[2]), url, snippet: snippetMatch ? stripTags(snippetMatch[1]) : "" });
+
+  const endpoints = [
+    "https://html.duckduckgo.com/html/?" + params,
+    "https://lite.duckduckgo.com/lite/?" + new URLSearchParams({ q: query })
+  ];
+  const errors = [];
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml"
+        },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const html = await response.text();
+      const results = parseResults(html);
+      if (results.length) return results;
+      throw new Error("Suchanbieter lieferte keine auswertbaren Treffer");
+    } catch (error) {
+      errors.push(error.message);
+      console.error("JOGLE Suchanbieter fehlgeschlagen:", endpoint.split("?")[0], error.message);
+    }
   }
-  return results;
+  throw new Error(errors.join(" | "));
 }
 
 const server = http.createServer(async (req, res) => {
@@ -54,10 +80,11 @@ const server = http.createServer(async (req, res) => {
       const results = await search(query, type);
       return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ query, type, results, provider: "DuckDuckGo" }));
     } catch (error) {
-      return send(res, 502, "application/json; charset=utf-8", JSON.stringify({ error: "Die Suche ist gerade nicht erreichbar. Bitte versuche es später erneut." }));
+      console.error("JOGLE-Suche fehlgeschlagen:", error.message);
+      return send(res, 502, "application/json; charset=utf-8", JSON.stringify({ error: "Der Suchanbieter ist momentan nicht erreichbar. Bitte versuche es gleich noch einmal." }));
     }
   }
-  const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+  const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\\/+/, "");
   const file = path.resolve(ROOT, requested);
   if (!file.startsWith(ROOT + path.sep)) return send(res, 403, "text/plain; charset=utf-8", "Forbidden");
   fs.readFile(file, (error, data) => {
