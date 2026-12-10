@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070d1b">
+  <meta name="description" content="JOGLE – Deine futuristische Suchmaschine.">
+  <title>JOGLE – Suche alles</title>
+  <style>
+    :root{color-scheme:dark;--bg:#070d1b;--panel:#101b31;--blue:#36a5ff;--muted:#91a5c3;--line:#1d3150}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#122b50 0%,#091326 38%,var(--bg) 75%);color:#f5f8ff;font-family:Arial,Helvetica,sans-serif}
+    .top{display:flex;justify-content:space-between;align-items:center;padding:22px 5vw;color:var(--muted);font-size:14px}
+    .top a{color:inherit;text-decoration:none;margin-left:20px}
+    main{width:min(850px,92vw);margin:clamp(70px,14vh,150px) auto 60px;text-align:center}
+    .brand{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:12px}
+    .mark{width:62px;height:62px;border:2px solid var(--blue);border-radius:19px;display:grid;place-items:center;color:#fff;font-size:43px;font-weight:800;text-shadow:0 0 18px var(--blue);box-shadow:0 0 28px #168cff55,inset 0 0 20px #168cff22;transform:rotate(-5deg)}
+    h1{font-size:clamp(48px,9vw,76px);letter-spacing:5px;margin:0;font-weight:800}
+    h1 span{color:var(--blue);text-shadow:0 0 24px #168cff88}
+    .tag{color:#a9c5e8;letter-spacing:3px;font-size:12px;margin:18px 0 42px}
+    form{display:flex;align-items:center;gap:12px;padding:9px 10px 9px 20px;border:1px solid #2c5685;border-radius:18px;background:#0d192cdd;box-shadow:0 12px 45px #0006,0 0 25px #168cff18}
+    form:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #36a5ff22,0 12px 45px #0006}
+    .search-icon{font-size:22px;color:var(--blue)}
+    input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:16px;padding:12px 0}
+    input::placeholder{color:#8295b1}
+    button{border:0;border-radius:12px;background:linear-gradient(135deg,#168cff,#3768ed);color:white;padding:13px 22px;font-weight:700;font-size:15px;cursor:pointer}
+    button:hover{filter:brightness(1.13)}
+    .tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:25px 0 58px}
+    .tab{background:#101d32;border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:#c5d5eb;font-size:14px;cursor:pointer}
+    .tab.active{border-color:#318fe0;background:#12345a;color:white;box-shadow:0 0 18px #168cff22}
+    .section-title{color:#b7c9e2;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px}
+    .topics{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+    .topic{padding:10px 14px;border:1px solid #1b2b45;border-radius:10px;background:#0c1729;color:#9eb2cf;font-size:13px}
+    .notice{margin:44px auto 0;color:#6f85a5;font-size:12px;line-height:1.6;max-width:570px}
+    footer{position:fixed;bottom:0;left:0;right:0;padding:16px;text-align:center;color:#536987;font-size:12px;background:linear-gradient(transparent,#070d1b 45%)}
+    @media(max-width:520px){.top{padding:18px 4vw}.top a{margin-left:10px}main{margin-top:85px}.tag{letter-spacing:1.5px}form{gap:8px;padding-left:13px}button{padding:12px 14px}.tabs{margin-bottom:42px}}
+  </style>
+</head>
+<body>
+  <header class="top"><span>JOGLE</span><nav><a href="#suche">Suche</a><a href="#info">Über JOGLE</a></nav></header>
+  <main id="suche">
+    <div class="brand"><div class="mark" aria-hidden="true">J</div><h1>J<span>O</span>GLE</h1></div>
+    <p class="tag">DISCOVER MORE. SEARCH EVERYTHING.</p>
+    <form id="searchForm" role="search">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="query" type="search" placeholder="Wonach suchst du heute?" autocomplete="off" aria-label="Suchbegriff">
+      <button type="submit">Suchen</button>
+    </form>
+    <div class="tabs" aria-label="Suchbereiche">
+      <button class="tab active" type="button" data-type="Web">🌐 Web</button>
+      <button class="tab" type="button" data-type="Bilder">🖼️ Bilder</button>
+      <button class="tab" type="button" data-type="Videos">▶ Videos</button>
+      <button class="tab" type="button" data-type="News">📰 News</button>
+      <button class="tab" type="button" data-type="KI">✦ KI</button>
+    </div>
+    <div class="section-title">Entdecke die Welt</div>
+    <div class="topics"><span class="topic">Wissenschaft</span><span class="topic">Technologie</span><span class="topic">Weltall</span><span class="topic">Natur</span><span class="topic">Geschichte</span></div>
+    <p class="notice" id="info">Willkommen bei JOGLE. Dies ist der erste Design-Prototyp. Die echte Websuche, Bilder-, Video- und Nachrichtenergebnisse werden in einem späteren Schritt über eine Suchschnittstelle verbunden.</p>
+  </main>
+  <footer>JOGLE · Deine Suche beginnt hier</footer>
+  <script>
+    let searchType = "Web";
+    document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
+      tab.classList.add("active");
+      searchType = tab.dataset.type;
+      document.getElementById("query").placeholder = searchType + " suchen …";
+      document.getElementById("query").focus();
+    }));
+    document.getElementById("searchForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const value = document.getElementById("query").value.trim();
+      if (!value) { document.getElementById("query").focus(); return; }
+      alert("JOGLE " + searchType + ": Die echte Suche wird im nächsten Entwicklungsschritt angeschlossen.\n\nSuchbegriff: " + value);
+    });
+  </script>
+</body>
+</html>
