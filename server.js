@@ -15,11 +15,11 @@ function decodeHtml(value) {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 }
 function stripTags(value) {
-  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
 }
 function parseResults(html) {
   const results = [];
-  const anchors = /<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+  const anchors = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
   let match;
   while ((match = anchors.exec(html)) !== null && results.length < 10) {
     const attrs = match[1];
@@ -29,9 +29,9 @@ function parseResults(html) {
     let url = decodeHtml(href[1]);
     const redirect = url.match(/[?&]uddg=([^&]+)/);
     if (redirect) { try { url = decodeURIComponent(redirect[1]); } catch {} }
-    if (!/^https?:\\/\\//i.test(url)) continue;
+    if (!/^https?:\/\//i.test(url)) continue;
     const rest = html.slice(anchors.lastIndex, anchors.lastIndex + 1800);
-    const snippetMatch = rest.match(/class=["'][^"']*(?:result__snippet|result-snippet)[^"']*["'][^>]*>([\\s\\S]*?)<\\/[^>]+>/i);
+    const snippetMatch = rest.match(/class=["'][^"']*(?:result__snippet|result-snippet)[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/i);
     results.push({ title: stripTags(match[2]), url, snippet: snippetMatch ? stripTags(snippetMatch[1]) : "" });
   }
   return results;
@@ -41,7 +41,6 @@ async function search(query, type) {
   if (type === "Bilder") { params.set("ia", "images"); params.set("iax", "images"); }
   if (type === "Videos") { params.set("ia", "videos"); params.set("iax", "videos"); }
   if (type === "News") { params.set("iar", "news"); params.set("ia", "news"); }
-
   const endpoints = [
     "https://html.duckduckgo.com/html/?" + params,
     "https://lite.duckduckgo.com/lite/?" + new URLSearchParams({ q: query })
@@ -84,7 +83,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 502, "application/json; charset=utf-8", JSON.stringify({ error: "Der Suchanbieter ist momentan nicht erreichbar. Bitte versuche es gleich noch einmal." }));
     }
   }
-  const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\\/+/, "");
+  const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const file = path.resolve(ROOT, requested);
   if (!file.startsWith(ROOT + path.sep)) return send(res, 403, "text/plain; charset=utf-8", "Forbidden");
   fs.readFile(file, (error, data) => {
